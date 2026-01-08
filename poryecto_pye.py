@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from scipy import stats
 
-# Configuración de estilo visual
+# configuracion de estilo visual
 sns.set_style("whitegrid")
 plt.rcParams['figure.figsize'] = (10, 6)
 
@@ -18,31 +18,25 @@ class AnalizadorDistribuciones:
         self.nombre_variable = None
         
     def cargar_datos(self, ruta_archivo, nombre_columna):
-        """
-        Lee el archivo, busca la columna y limpia errores.
-        """
+        """Lee el archivo, busca la columna y limpia errores."""
         try:
-            # Lectura del archivo
+            # lectura del archivo
             dataframe = pd.read_csv(ruta_archivo)
             
-            # Verificación de existencia
+            # verificacion de existencia
             if nombre_columna not in dataframe.columns:
                 print(f"Error: La columna '{nombre_columna}' no existe.")
-                print(f"Opciones disponibles: {list(dataframe.columns)}")
                 return False
             
-            # Limpieza: Convertir a números y eliminar vacíos
+            # limpieza: convertir a numeros y eliminar vacios
             datos_sucios = pd.to_numeric(dataframe[nombre_columna], errors='coerce')
-            self.datos = datos_sucios.dropna() # Guardamos en self.datos
+            self.datos = datos_sucios.dropna()
             self.nombre_variable = nombre_columna
             
-            # Reporte de carga
-            total_registros = len(dataframe)
-            registros_validos = len(self.datos)
-            
+            # reporte de carga
             print(f"--- Carga Exitosa ---")
-            print(f"   Total filas leídas: {total_registros}")
-            print(f"   Datos útiles: {registros_validos} (Se borraron {total_registros - registros_validos} inválidos)")
+            print(f"   Total filas leídas: {len(dataframe)}")
+            print(f"   Datos útiles: {len(self.datos)}")
             return True
             
         except FileNotFoundError:
@@ -56,9 +50,7 @@ class AnalizadorDistribuciones:
     # PARTE 2: CÁLCULOS ESTADÍSTICOS BÁSICOS
     # ==========================================
     def reporte_estadistico(self):
-        """
-        Calcula la media, varianza, máximos y mínimos.
-        """
+        """Calcula la media, varianza, máximos y mínimos."""
         if self.datos is None: return
 
         print(f"\nREPORTE ESTADÍSTICO: '{self.nombre_variable}'")
@@ -76,18 +68,14 @@ class AnalizadorDistribuciones:
     # PARTE 3: CÁLCULOS MATEMÁTICOS (AJUSTE)
     # ==========================================
     def ajustar_distribuciones(self, tipo='continua'):
-        """
-        Aquí ocurre la magia matemática.
-        Calcula los parámetros (lambda, p, mu, sigma) para cada distribución.
-        """
+        """Calcula los parámetros (lambda, p, mu, sigma) para cada distribución."""
         if self.datos is None: return None
         
         tabla_resultados = []
         print(f"\nCalculando modelos matemáticos tipo: {tipo.upper()}...")
 
-        # --- CASO A: VARIABLE CONTINUA (Decimales) ---
+        # --- caso a: variable continua ---
         if tipo == 'continua':
-            # Lista de modelos a probar
             modelos = [
                 ('Normal', stats.norm),
                 ('Exponencial', stats.expon),
@@ -96,10 +84,10 @@ class AnalizadorDistribuciones:
             ]
             
             for nombre_modelo, funcion_distribucion in modelos:
-                # 1. CÁLCULO DE PARÁMETROS (Estimación por Máxima Verosimilitud)
+                # 1. estimacion por maxima verosimilitud (mle)
                 parametros_calculados = funcion_distribucion.fit(self.datos)
                 
-                # 2. CÁLCULO DE ERROR (Prueba Kolmogorov-Smirnov)
+                # 2. prueba de bondad de ajuste (kolmogorov-smirnov)
                 estadistico_D, valor_p = stats.kstest(self.datos, funcion_distribucion.name, args=parametros_calculados)
                 
                 tabla_resultados.append({
@@ -109,19 +97,19 @@ class AnalizadorDistribuciones:
                     'Error': round(estadistico_D, 4)
                 })
 
-        # --- CASO B: VARIABLE DISCRETA (Enteros) ---
+        # --- caso b: variable discreta ---
         elif tipo == 'discreta':
-            # Cálculos manuales usando el Método de Momentos
+            # metodo de momentos
             media_muestral = self.datos.mean()
             varianza_muestral = self.datos.var()
             
-            # 1. Cálculo POISSON (Lambda es igual a la media)
+            # 1. poisson (lambda = media)
             tabla_resultados.append({
                 'Distribución': 'Poisson',
                 'Parámetros': {'mu (lambda)': round(media_muestral, 4)}
             })
             
-            # 2. Cálculo BINOMIAL (Fórmulas: p = 1 - var/media, n = media/p)
+            # 2. binomial (p = 1 - var/media)
             if media_muestral > varianza_muestral:
                 probabilidad_p = 1 - (varianza_muestral / media_muestral)
                 intentos_n = media_muestral / probabilidad_p
@@ -136,48 +124,43 @@ class AnalizadorDistribuciones:
                     'Parámetros': 'No calculable (Varianza > Media)'
                 })
                 
-            # 3. Cálculo GEOMÉTRICA (p = 1 / media)
+            # 3. geometrica (p = 1 / media)
             probabilidad_geom = 1 / media_muestral
             tabla_resultados.append({
                 'Distribución': 'Geométrica', 
                 'Parámetros': {'p': round(probabilidad_geom, 4)}
             })
 
-        # Convertimos la lista de resultados a una Tabla bonita (DataFrame)
+        # generar dataframe y ordenar
         df_resultados = pd.DataFrame(tabla_resultados)
         
-        # Si hay valor P, ordenamos del mejor al peor
         if 'Valor P (Bondad)' in df_resultados.columns:
             df_resultados = df_resultados.sort_values(by='Valor P (Bondad)', ascending=False)
             
         print(df_resultados)
         return df_resultados
 
-# ==========================================
-    # PARTE 4: VISUALIZACIÓN COMPLETA (CORREGIDA)
+    # ==========================================
+    # PARTE 4: VISUALIZACIÓN COMPLETA
     # ==========================================
     def graficar_ajuste(self, df_resultados, tipo='continua'):
-        """
-        Genera DOS gráficas:
-        1. Izquierda: Histograma vs Densidad (PDF)
-        2. Derecha: Acumulada Empírica vs Teórica (CDF)
-        """
+        """Genera Histograma (Densidad) y Gráfica Acumulada (CDF)."""
         if self.datos is None: return
 
-        # Crear un lienzo con 2 gráficas (1 fila, 2 columnas)
+        # configurar subplots (izquierda: histograma, derecha: cdf)
         fig, axes = plt.subplots(1, 2, figsize=(16, 6))
         
-        # --- GRÁFICA 1: HISTOGRAMA (Izquierda) ---
+        # 1. histograma
         ax1 = axes[0]
         sns.histplot(self.datos, stat='density', kde=False, ax=ax1,
                      color='skyblue', label='Datos Reales', element="step")
         
-        # --- GRÁFICA 2: ACUMULADA / CDF (Derecha) ---
+        # 2. acumulada (cdf empirica)
         ax2 = axes[1]
         sns.ecdfplot(data=self.datos, ax=ax2, label='Empírica (Real)', 
                      linewidth=3, color='black')
 
-        # Preparar eje X
+        # preparar eje x
         if tipo == 'continua':
             eje_x = np.linspace(self.datos.min(), self.datos.max(), 1000)
         else:
@@ -185,14 +168,14 @@ class AnalizadorDistribuciones:
         
         colores = ['red', 'green', 'orange', 'purple']
 
-        # DIBUJAR CURVAS TEÓRICAS
+        # dibujar curvas teoricas
         for i, fila in df_resultados.iterrows():
             nombre = fila['Distribución']
             params = fila['Parámetros']
             
-            if isinstance(params, str): continue # Saltar si hubo error en ajuste
+            if isinstance(params, str): continue 
             
-            # Seleccionar la función de Scipy
+            # seleccionar funcion
             if nombre == 'Normal': funcion = stats.norm
             elif nombre == 'Exponencial': funcion = stats.expon
             elif nombre == 'Gamma': funcion = stats.gamma
@@ -201,34 +184,29 @@ class AnalizadorDistribuciones:
             elif nombre == 'Binomial': funcion = stats.binom
             elif nombre == 'Geométrica': funcion = stats.geom
             
-            # --- CÁLCULO DE Y (PDF/PMF y CDF) ---
+            # calcular y graficar
             if tipo == 'continua':
-                # Continuas (usan *params para desempaquetar la lista)
                 y_pdf = funcion.pdf(eje_x, *params)
                 y_cdf = funcion.cdf(eje_x, *params)
                 
-                # Dibujar
                 ax1.plot(eje_x, y_pdf, lw=2.5, label=nombre, color=colores[i % 4])
                 ax2.plot(eje_x, y_cdf, '--', lw=2, label=nombre, color=colores[i % 4])
                 
             else:
-                # Discretas (Manejo manual de parámetros para evitar errores)
                 if nombre == 'Binomial':
                     n = params['n']
                     p = params['p']
                     y_pmf = funcion.pmf(eje_x, n, p)
                     y_cdf = funcion.cdf(eje_x, n, p)
                 else:
-                    # Poisson y Geométrica solo tienen 1 parámetro en el diccionario
                     arg = list(params.values())[0]
                     y_pmf = funcion.pmf(eje_x, arg)
                     y_cdf = funcion.cdf(eje_x, arg)
 
-                # Dibujar (con puntos o escalones)
                 ax1.plot(eje_x, y_pmf, 'o--', lw=2, label=nombre, color=colores[i % 4])
                 ax2.step(eje_x, y_cdf, where='post', linestyle='--', lw=2, label=nombre, color=colores[i % 4])
 
-        # Decoración
+        # etiquetas
         ax1.set_title(f'Histograma: {self.nombre_variable}')
         ax1.legend()
         ax2.set_title('Prueba de Fuego: CDF (Acumulada)')
@@ -236,6 +214,7 @@ class AnalizadorDistribuciones:
         
         plt.tight_layout()
         plt.show()
+
 # ==========================================
 # PARTE 5: EJECUCIÓN PRINCIPAL
 # ==========================================
@@ -243,7 +222,7 @@ if __name__ == "__main__":
     app = AnalizadorDistribuciones()
     archivo = 'auto-mpg.csv' 
     
-    # --- ANÁLISIS 1 ---
+    # continua
     print("\n" + "="*50)
     print(" >>> ANÁLISIS 1: VARIABLE CONTINUA (Aceleración)")
     print("="*50)
@@ -252,7 +231,7 @@ if __name__ == "__main__":
         res = app.ajustar_distribuciones(tipo='continua')
         app.graficar_ajuste(res, tipo='continua')
 
-    # --- ANÁLISIS 2 ---
+    # discreta
     print("\n" + "="*50)
     print(" >>> ANÁLISIS 2: VARIABLE DISCRETA (Cilindros)")
     print("="*50)
