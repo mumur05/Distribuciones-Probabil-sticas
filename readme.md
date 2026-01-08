@@ -27,3 +27,7 @@ El proyecto requiere **Python** y las siguientes librerías de ciencia de datos:
 
 ```bash
 pip install pandas numpy matplotlib seaborn scipy
+
+# Ejecutar el programa:
+python poryecto_pye.py
+
