@@ -4,7 +4,6 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from scipy import stats
 
-# configuracion de estilo visual
 sns.set_style("whitegrid")
 plt.rcParams['figure.figsize'] = (10, 6)
 
@@ -93,7 +92,7 @@ class AnalizadorDistribuciones:
                 tabla_resultados.append({
                     'Distribución': nombre_modelo,
                     'Parámetros': [round(p, 4) for p in parametros_calculados],
-                    'Valor P (Bondad)': round(valor_p, 4),
+                    'Valor P ()': round(valor_p, 4),
                     'Error': round(estadistico_D, 4)
                 })
 
@@ -134,8 +133,8 @@ class AnalizadorDistribuciones:
         # generar dataframe y ordenar
         df_resultados = pd.DataFrame(tabla_resultados)
         
-        if 'Valor P (Bondad)' in df_resultados.columns:
-            df_resultados = df_resultados.sort_values(by='Valor P (Bondad)', ascending=False)
+        if 'Valor P ()' in df_resultados.columns:
+            df_resultados = df_resultados.sort_values(by='Valor P ()', ascending=False)
             
         print(df_resultados)
         return df_resultados
@@ -206,10 +205,10 @@ class AnalizadorDistribuciones:
                 ax1.plot(eje_x, y_pmf, 'o--', lw=2, label=nombre, color=colores[i % 4])
                 ax2.step(eje_x, y_cdf, where='post', linestyle='--', lw=2, label=nombre, color=colores[i % 4])
 
-        # etiquetas
+        # etiquetas     
         ax1.set_title(f'Histograma: {self.nombre_variable}')
         ax1.legend()
-        ax2.set_title('Prueba de Fuego: CDF (Acumulada)')
+        ax2.set_title('Distribucion acumulada: CDF')
         ax2.legend()
         
         plt.tight_layout()
@@ -223,7 +222,6 @@ if __name__ == "__main__":
     archivo = 'auto-mpg.csv' 
     
     # continua
-    print("\n" + "="*50)
     print(" >>> ANÁLISIS 1: VARIABLE CONTINUA (Aceleración)")
     print("="*50)
     if app.cargar_datos(archivo, 'acceleration'):
@@ -232,7 +230,6 @@ if __name__ == "__main__":
         app.graficar_ajuste(res, tipo='continua')
 
     # discreta
-    print("\n" + "="*50)
     print(" >>> ANÁLISIS 2: VARIABLE DISCRETA (Cilindros)")
     print("="*50)
     if app.cargar_datos(archivo, 'cylinders'):
